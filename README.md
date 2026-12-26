@@ -41,13 +41,16 @@ versions:
       app.js: 51de…                       # its app entry, when it has one
       page.js: c07e…                      # its page half, when it has one
     guest: 7d42…                          # its guest.js, the view a public share link draws, when it has one
+    guide: e815…                          # its instructions.md, the guide agents read, when it has one
 ```
 
 - `<name>` is the `name` in the plugin's own manifest, and no two plugins in the Registry share one: a root keeps one plugin of a name, under `.eidos/plugins/<name>/`.
 - Every version stays listed, so a root that names an older one installs exactly what it named. The newest is the highest version.
 - `eidos plugin install @owner/name[@version]` downloads that version's files and refuses any whose sha256 differs from the manifest, so a moved tag or a replaced release file never reaches anyone. A plugin then runs only once a person on that machine allows it.
 - A plugin has no category; its keywords carry what it is for.
-- `guest` sits beside `files`, never in them: `eidosmd` through 0.22 refuses a plugin's whole listing when its `files` name one it does not know. A plugin makes public share links only once Eidos has reviewed that version's `guest.js` and granted it, whatever its listing says.
+- `guest` and `guide` sit beside `files`, never in them: an `eidosmd` that does not know a file refuses a plugin's whole listing when its `files` name it, and ignores a key it does not know. A plugin makes public share links only once Eidos has reviewed that version's `guest.js` and granted it, whatever its listing says.
+- `guide` pins the plugin's `instructions.md`, which `eidos instructions <name>` prints for agents to follow once the plugin is on and allowed. An install brings the guide only when it is listed; a release's guide with no `guide` here is never downloaded.
+- A listed version is never changed, with one addition: a version listed without a `guide` may gain one, when its release carries an `instructions.md` and its `ref`, `files`, and `guest` stay as they are. A `guide` once listed is never changed or removed. `eidos registry publish` refuses anything else; CI downloads the newest version's files alone, so a change to an older one is checked by the person reviewing it.
 - A plugin listed before plugins had their own folder stays at `packages/<owner>/<name>.yaml`, where older versions of `eidosmd` read it, and a new version of it is published there. Its name then holds no framework or configuration.
 
 ## A plugin configuration
@@ -75,7 +78,7 @@ plugins: [backlog, "@alice/pomodoro"]     # whose settings it offers: a core plu
 
 1. Tag the commit of your repository that holds the root you want published. For a plugin, make a GitHub release at the tag with its built files attached.
 2. Add or change `packages/<owner>/<name>.yaml` (a plugin's `packages/<owner>/plugins/<name>.yaml`) in a pull request here. `eidos registry publish` writes it for you from a clean, tagged root or a built plugin (with each file's sha256) and opens the pull request with `gh`; without `gh` it prints the manifest and the URL.
-3. CI validates the manifest. For a framework or a configuration it fetches your repository at `ref` and runs `eidos check` on the root at `path`, and a configuration's root must hold the settings of every plugin it names. For a plugin it downloads the newest version's release files (and its `guest.js` where it lists a `guest`), fails on any whose sha256 differs from the manifest, and loads the plugin with `eidos plugin verify`, then loads it again on the newest eidosmd release, where a failure is a warning that does not stop the merge. Errors fail the pull request with the report.
+3. CI validates the manifest. For a framework or a configuration it fetches your repository at `ref` and runs `eidos check` on the root at `path`, and a configuration's root must hold the settings of every plugin it names. For a plugin it downloads the newest version's release files (and its `guest.js` where it lists a `guest`, and its `instructions.md` where it lists a `guide`), fails on any whose sha256 differs from the manifest, and loads the plugin with `eidos plugin verify`, then loads it again on the newest eidosmd release, where a failure is a warning that does not stop the merge. Errors fail the pull request with the report.
 4. A framework merges on its own when you are the owner of the repository (or a public member of the organization that is), the change stays inside `packages/<owner>/`, and the checks pass. A plugin or a configuration, added, changed, or removed, always waits for the Registry's owner to read it: a plugin is code that runs on other people's machines. The merge is the moment of publication.
 
 A framework's or a configuration's version bump is the same pull request with a new `ref`; a plugin's adds an entry under `versions`. A package whose source can no longer be fetched at its ref is left out of the site at its next build; its manifest stays until a pull request removes it.
